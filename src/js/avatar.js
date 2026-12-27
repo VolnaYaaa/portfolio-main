@@ -2,19 +2,19 @@ import * as THREE from 'three';
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import GUI from 'lil-gui';
+// import GUI from 'lil-gui';   // tuning panel, see below
 
 // ---------- settings (tweak here or in the panel) ----------
 const S = {
-  pointSize: 1.7,       // base dot size
-  sparkle: 0.0,         // strength of bright "sparks" on the face (0 = off)
-  saturation: 0.55,     // colour mode: 0 = grey, 1 = full texture colour
-  contrast: 1.0,        // darkens clothing, lifts face
-  dustAmount: 1.0,      // stray particles around the silhouette
-  bloomStrength: 0.75, bloomRadius: 0.5, bloomThreshold: 0.12,
-  mouseYaw: 30,         // degrees, head follows the mouse
+  pointSize: 3.45,      // base dot size
+  sparkle: 0.0,         // some dots pulse larger (0 = off)
+  saturation: 1.0,      // colour mode: 0 = grey, 1 = full texture colour
+  contrast: 1.04,       // darkens shadows, lifts light parts
+  dustAmount: 1.35,     // stray particles around the silhouette
+  exposure: 1.02,       // avatar brightness: lower = darker ink
+  mouseYaw: 38,         // degrees, head follows the mouse
   mousePitch: 10,
   popupTurn: 45,        // degrees, turn when popup opens
   popupShift: 0.85,     // how far right the avatar moves (scene units)
@@ -32,12 +32,10 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 const pr = Math.min(devicePixelRatio, isMobile ? 1.3 : 1.5);
 renderer.setPixelRatio(pr);
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
 hero.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);
+scene.background = new THREE.Color(0xEEEEEE);
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
 camera.position.set(0, 0.05, 4.6);
 
@@ -47,14 +45,46 @@ pivot.add(head); scene.add(pivot);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight).multiplyScalar(isMobile ? 0.5 : 1),
-  S.bloomStrength, S.bloomRadius, S.bloomThreshold);
-composer.addPass(bloom);
 composer.addPass(new OutputPass());
+
+// ---------- background dot grid ----------
+// Drawn last. Hidden where the area around a dot is covered by the avatar.
+const GRID = { step: 28, radius: 1.25, opacity: 0.35 };   // step / radius in px
+const gridPass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    uRes: { value: new THREE.Vector2(innerWidth, innerHeight) },
+    uStep: { value: GRID.step }, uRadius: { value: GRID.radius }, uOpacity: { value: GRID.opacity },
+  },
+  vertexShader: /* glsl */`
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+uniform sampler2D tDiffuse;
+uniform vec2 uRes;
+uniform float uStep, uRadius, uOpacity;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  vec3 bg = texture2D(tDiffuse, vec2(0.002, 0.998)).rgb;          // corner = plain background
+  vec2 p = mod((vUv - 0.5) * uRes, uStep) - uStep * 0.5;          // px from the nearest dot
+  float dot_ = 1.0 - smoothstep(uRadius - 0.5, uRadius + 0.5, length(p));
+  float cover = 0.0;                                              // how much avatar is around this pixel
+  if (dot_ > 0.0) for (int i = 0; i < 16; i++) {
+    float a = float(i) * 2.4;
+    vec2 o = vec2(cos(a), sin(a)) * sqrt(float(i) + 0.5) * 3.0;   // spiral, up to 12 px
+    cover += step(0.03, distance(texture2D(tDiffuse, vUv + o / uRes).rgb, bg));
+  }
+  float avatar = smoothstep(0.1, 0.35, cover / 16.0);
+  vec3 ink = vec3(1.0 - step(0.5, bg.g));                         // dark dots on light, light on dark
+  gl_FragColor = vec4(mix(c, ink, dot_ * uOpacity * (1.0 - avatar)), 1.0);
+}`,
+});
+composer.addPass(gridPass);
 
 // ---------- shaders ----------
 const vert = /* glsl */`
-uniform float uTime, uSize, uPixelRatio, uMode, uSat, uContrast, uSparkle, uDust, uMotion;
+uniform float uTime, uSize, uPixelRatio, uMode, uSat, uContrast, uSparkle, uDust, uMotion, uExposure;
 attribute vec3 color;
 attribute float aRand, aDust;
 attribute vec3 aDir;
@@ -82,27 +112,20 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
 
-  // colour grading
-  vec3 c = color;                                   // sRGB 0..1 from PLY
+  // colour grading: dark ink on a light page
+  vec3 c = pow(color, vec3(1.0 / 2.2));             // PLYLoader gives linear, grade in sRGB
   float L = dot(c, vec3(0.21, 0.72, 0.07));
-  float lift = mix(0.22, 1.25, smoothstep(0.05, 0.55, L));
-  lift = mix(1.0, lift, uContrast);
+  float tone = smoothstep(0.18, 0.85, L);           // 0 = shadow, 1 = highlight
+  tone = mix(tone, smoothstep(0.15, 0.85, tone), uContrast);
+  float depth = mv.z - modelViewMatrix[3].z;        // > 0 = nearer than the bust centre
+  tone = mix(1.0, tone, smoothstep(-0.2, 0.1, depth)); // far side goes pale, so it doesn't speckle the face
+  vec3 ink = mix(vec3(L), c, uSat * (1.0 - uMode)) / max(L, 0.05);   // tint only
+  vColor = toLinear(clamp(ink * mix(0.05, 0.74, tone) * uExposure, 0.0, 0.9));
 
-  vec3 colourMode = mix(vec3(L), c, uSat) * lift;
-  colourMode += vec3(0.0, 0.01, 0.035) * (1.0 - smoothstep(0.1, 0.4, L)); // cool shadows
-  vec3 bwMode = vec3(pow(L, 0.85) * lift * 1.05);
-  vec3 g = mix(colourMode, bwMode, uMode);
-
-  // sparks: a few bright dots on the light parts
-  float spark = step(0.93, aRand) * smoothstep(0.35, 0.6, L);
-  float tw = 0.6 + 0.4 * sin(t*2.0 + aRand*80.0);
-  g *= 1.0 + spark * tw * 0.9 * uSparkle;
-
-  vColor = toLinear(clamp(g, 0.0, 1.5));
-  vAlpha = mix(0.22, 0.9, smoothstep(0.03, 0.6, L)) * dustFade;
-  if (aDust > 0.5) vAlpha *= 0.6;
-
-  float s = uSize * mix(0.6, 1.9, L) * (0.7 + 0.6*aRand);
+  // darker areas get bigger, denser dots (halftone)
+  vAlpha = mix(1.0, 0.75, tone) * min(dustFade, 1.0);
+  float s = uSize * mix(1.35, 0.8, tone) * (0.7 + 0.6*aRand);
+  float spark = step(0.93, aRand) * (0.6 + 0.4 * sin(t*2.0 + aRand*80.0));
   s *= 1.0 + spark * 1.2 * uSparkle;
   if (aDust > 0.5) s *= 0.8;
   gl_PointSize = s * uPixelRatio * (4.6 / -mv.z);
@@ -113,19 +136,19 @@ varying vec3 vColor;
 varying float vAlpha;
 void main(){
   float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.05, d);
-  if (a < 0.01) discard;
-  gl_FragColor = vec4(vColor * a * vAlpha, 1.0);
+  float a = smoothstep(0.5, 0.3, d) * vAlpha;
+  if (a < 0.05) discard;
+  gl_FragColor = vec4(vColor, a);
 }`;
 
 const uniforms = {
   uTime: { value: 0 }, uSize: { value: S.pointSize }, uPixelRatio: { value: pr },
-  uMode: { value: 0 }, uSat: { value: S.saturation }, uContrast: { value: S.contrast },
-  uSparkle: { value: S.sparkle }, uDust: { value: S.dustAmount }, uMotion: { value: reduceMotion ? 0.25 : 1 },
+  uMode: { value: 1 }, uSat: { value: S.saturation }, uContrast: { value: S.contrast },
+  uSparkle: { value: S.sparkle }, uExposure: { value: S.exposure }, uDust: { value: S.dustAmount }, uMotion: { value: reduceMotion ? 0.25 : 1 },
 };
 const material = new THREE.ShaderMaterial({
   uniforms, vertexShader: vert, fragmentShader: frag,
-  transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+  transparent: true, depthWrite: true, depthTest: true,   // front dots hide the ones behind
 });
 
 // ---------- load PLY + build dust ----------
@@ -194,24 +217,22 @@ document.getElementById('bPopup').onclick = () => setPopup(!popupOpen);
 document.getElementById('close').onclick = () => setPopup(false);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') setPopup(false); });
 
-let modeTarget = 0;
+let modeTarget = 1;   // 0 = colour, 1 = black & white
 const bC = document.getElementById('bColor'), bB = document.getElementById('bBW');
 bC.onclick = () => { modeTarget = 0; bC.classList.add('on'); bB.classList.remove('on'); };
 bB.onclick = () => { modeTarget = 1; bB.classList.add('on'); bC.classList.remove('on'); };
 
-// ---------- tuning panel ----------
-const gui = new GUI({ title: 'Настройки' }); gui.close();
-gui.add(S, 'pointSize', 0.5, 4, 0.05).name('размер точки').onChange(v => uniforms.uSize.value = v);
-gui.add(S, 'sparkle', 0, 2, 0.05).name('искры').onChange(v => uniforms.uSparkle.value = v);
-gui.add(S, 'saturation', 0, 1, 0.01).name('насыщенность').onChange(v => uniforms.uSat.value = v);
-gui.add(S, 'contrast', 0, 1.5, 0.01).name('контраст').onChange(v => uniforms.uContrast.value = v);
-gui.add(S, 'dustAmount', 0, 2, 0.05).name('пыль').onChange(v => uniforms.uDust.value = v);
-gui.add(S, 'bloomStrength', 0, 2, 0.01).name('свечение').onChange(v => bloom.strength = v);
-gui.add(S, 'bloomRadius', 0, 1, 0.01).name('радиус свечения').onChange(v => bloom.radius = v);
-gui.add(S, 'bloomThreshold', 0, 1, 0.01).name('порог свечения').onChange(v => bloom.threshold = v);
-gui.add(S, 'mouseYaw', 0, 60, 1).name('поворот за мышью °');
-gui.add(S, 'popupTurn', 0, 90, 1).name('поворот с попапом °');
-gui.add(S, 'popupShift', 0, 2, 0.01).name('сдвиг с попапом');
+// ---------- tuning panel (off: uncomment this block and the lil-gui import to bring it back) ----------
+// const gui = new GUI({ title: 'Настройки' }); gui.close();
+// gui.add(S, 'pointSize', 0.5, 4, 0.05).name('размер точки').onChange(v => uniforms.uSize.value = v);
+// gui.add(S, 'sparkle', 0, 2, 0.05).name('искры').onChange(v => uniforms.uSparkle.value = v);
+// gui.add(S, 'saturation', 0, 1, 0.01).name('насыщенность').onChange(v => uniforms.uSat.value = v);
+// gui.add(S, 'contrast', 0, 1.5, 0.01).name('контраст').onChange(v => uniforms.uContrast.value = v);
+// gui.add(S, 'dustAmount', 0, 2, 0.05).name('пыль').onChange(v => uniforms.uDust.value = v);
+// gui.add(S, 'exposure', 0.5, 2.5, 0.01).name('яркость').onChange(v => uniforms.uExposure.value = v);
+// gui.add(S, 'mouseYaw', 0, 60, 1).name('поворот за мышью °');
+// gui.add(S, 'popupTurn', 0, 90, 1).name('поворот с попапом °');
+// gui.add(S, 'popupShift', 0, 2, 0.01).name('сдвиг с попапом');
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
@@ -254,6 +275,7 @@ frame();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  gridPass.uniforms.uRes.value.set(innerWidth, innerHeight);
   camera.position.z = innerWidth < innerHeight ? 6.2 : 4.6;
 });
 if (innerWidth < innerHeight) camera.position.z = 6.2;

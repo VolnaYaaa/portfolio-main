@@ -2,3 +2,6 @@
 .parcel-cache
 dist
 node_modules
+
+# too big for GitHub (100 MB limit)
+src/assets/avatar_bust_points_test.ply
