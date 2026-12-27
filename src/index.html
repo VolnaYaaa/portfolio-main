@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anastasiia — point portrait</title>
+<meta name="claude:search" content="A hero screen for a design portfolio: a 3D bust drawn from glowing dots on black. The head follows the mouse, colour and black-and-white modes switch with buttons, and an About panel slides in while the bust moves right and turns. Point cloud portrait, particle dust effect, Three.js.">
+
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="hero"></div>
+<div class="brand">Anastasiia Chobu</div>
+<div id="loading">loading points…</div>
+
+<div class="ui">
+  <button id="bColor" class="on">Цвет</button>
+  <button id="bBW">Ч/Б</button>
+  <button id="bPopup">Обо мне</button>
+</div>
+
+<aside id="popup" aria-hidden="true">
+  <button id="close" aria-label="Закрыть">×</button>
+  <h2>Обо мне</h2>
+  <p>Тестовый попап. Когда он открыт, аватар сдвигается вправо и поворачивается на 45° к тексту.</p>
+</aside>
+
+<script type="module" src="js/avatar.js"></script>
+</body>
+</html>
