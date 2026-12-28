@@ -1,0 +1,16 @@
+:root {
+    --font-main: "halyard-micro", sans-serif;
+    --font-glyph: 'case' on, 'ss01' on, 'ss03' on, 'ss05' on, 'ss06' on, 'ss09' on, 'ss14' on, 'ss18' on, 'ss19' on;
+    --caps-lock: uppercase;
+
+    --size-normal: 1.25rem; 
+}
+
+.brand {
+  font-family: var(--font-main);
+  font-size: 1.5rem;
+  font-feature-settings: var(--font-glyph);
+  text-transform: var(--caps-lock);
+  line-height: 100%; 
+  font-style: normal;
+}

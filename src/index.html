@@ -5,13 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anastasiia — point portrait</title>
 <meta name="claude:search" content="A hero screen for a design portfolio: a 3D bust drawn from glowing dots on black. The head follows the mouse, colour and black-and-white modes switch with buttons, and an About panel slides in while the bust moves right and turns. Point cloud portrait, particle dust effect, Three.js.">
+<link rel="stylesheet" href="https://use.typekit.net/iuo2wwg.css">
 
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
+<!-- 3D-сцена: avatar.js рисует внутри #hero и прячет #loading, не удалять -->
 <div id="hero"></div>
-<div class="brand">Anastasiia Chobu</div>
 <div id="loading">loading points…</div>
+
+<div id="header" class="header">
+  <img src="assets/logo/logo.svg" alt="logo">
+  <div class="brand">Chobu Anastasiia</div>
+</div>
+
+
 
 <div class="ui" hidden>
   <button id="bColor">Цвет</button>
