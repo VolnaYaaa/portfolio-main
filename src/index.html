@@ -32,7 +32,44 @@
   <h2>Обо мне</h2>
   <p>Тестовый попап. Когда он открыт, аватар сдвигается вправо и поворачивается на 45° к тексту.</p>
 </aside>
+<div class="player">
+  <div class="player-content">
+    <div id="progress" class="progress" aria-hidden="true">
+      <span style="height: 20px"></span>
+      <span style="height: 12px"></span>
+      <span style="height: 20px"></span>
+      <span style="height: 8px"></span>
+      <span style="height: 20px"></span>
+      <span style="height: 20px"></span>
+      <span style="height: 8px"></span>
+      <span style="height: 12px"></span>
+      <span style="height: 8px"></span>
+      <span style="height: 14px"></span>
+      <span style="height: 14px"></span>
+    </div>
+    <button id="play-btn" class="minimal-player" aria-label="Музыка">
+      <!-- SVG вставлены прямо сюда, чтобы их цвет задавался через color в player.css -->
+      <span id="play-on">
+        <svg aria-hidden="true" width="20" height="26" viewBox="0 0 20 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <mask id="stroke0_288_78" fill="white">
+        <path d="M0 26L13 19.5H19.5V6.5H13L0 0V26Z"/>
+        </mask>
+        <path d="M0 26L13 19.5H19.5V6.5H13L0 0V26Z" stroke-width="4" stroke="currentColor" mask="url(#stroke0_288_78)"/>
+        </svg>
+      </span>
+      <span id="play-off" hidden>
+        <svg aria-hidden="true" width="20" height="26" viewBox="0 0 20 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 26L13 19.5H19.5V6.5H13L0 0V26Z" fill="currentColor"/>
+        <mask id="stroke0_288_91" fill="white">
+        <path d="M0 26L13 19.5H19.5V6.5H13L0 0V26Z"/>
+        </mask>
+        <path d="M0 26L13 19.5H19.5V6.5H13L0 0V26Z" stroke-width="4" stroke="currentColor" mask="url(#stroke0_288_91)"/>
+        </svg>
+      </span>
+    </button>
+  </div>
+</div>
 
-<script type="module" src="js/avatar.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

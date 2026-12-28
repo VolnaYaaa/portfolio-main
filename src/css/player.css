@@ -1,0 +1,54 @@
+.player {
+    position: fixed;
+    z-index: 5;
+    right: 100px;
+    bottom: 40px;
+}
+
+.player-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+}
+
+/* ---------- Полоски плеера: 11 штук, 82 × 26 как в Figma ---------- */
+.progress {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+}
+
+.progress span {
+    width: 2px;
+    background-color: #222222;   /* музыка выключена */
+    transition: background-color 0.25s linear;
+}
+
+.progress.playing span {
+    background-color: #222222;   /* музыка играет */
+}
+
+/* ---------- Кнопка: только иконка, padding увеличивает область клика ---------- */
+.minimal-player {
+    padding: 12px;
+    border: none;
+    background: none;
+    color: #222222;   /* цвет иконки */
+    cursor: pointer;
+    transition: all 0.7s;
+    user-select: none;
+}
+
+.minimal-player svg {
+    display: block;
+}
+
+.minimal-player:hover {
+    color: #222222;   /* цвет иконки при наведении */
+}
+
+.minimal-player:active {
+    transform: scale(0.95);
+}
