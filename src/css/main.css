@@ -16,7 +16,6 @@ video {
   display: block;
 }
 
-/* hidden должен побеждать любой display из стилей */
 [hidden] {
   display: none !important;
 }
@@ -170,3 +169,54 @@ canvas {
   bottom: 24px;
   right: 24px !important;
 }
+
+/* ---------- Карточка проекта превью ---------- */
+
+/* Без z-index, opacity, filter и transform: они изолируют карточку,
+   и screen у картинки перестаёт смешиваться с 3D-сценой */
+.card-progect {
+  position: relative;   /* точка отсчёта для картинки */
+  display: grid;        /* растягивает .content-card-pr на всю высоту карточки */
+  width: 336px;
+  aspect-ratio: 468 / 263;
+  color: #222222;
+}
+
+/* чёрный фон картинки растворяется в фоне сцены, светлые детали остаются */
+.card-progect img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+/* колонка: верхняя плашка, текст, нижняя плашка */
+.content-card-pr {
+  display: flex;
+  flex-direction: column;
+  z-index: 1;   /* поверх картинки, иначе screen высветлит текст */
+}
+
+.border-line {
+  width: 28px;
+  background: currentColor;
+}
+
+/* занимает всю высоту, которая осталась от текста */
+.border-line.top {
+  flex: 1 0 28px;
+}
+
+.border-line.bottom {
+  flex: 0 0 28px;
+}
+
+.info-card-pr {
+  padding-left: 28px;
+  border-left: 2px solid currentColor;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem; 
+}
+

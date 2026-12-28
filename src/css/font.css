@@ -1,5 +1,5 @@
 :root {
-    --font-main: "halyard-micro", sans-serif;
+    --font-main: "halyard-display", sans-serif;
     --font-glyph: 'case' on, 'ss01' on, 'ss03' on, 'ss05' on, 'ss06' on, 'ss09' on, 'ss14' on, 'ss18' on, 'ss19' on;
     --caps-lock: uppercase;
 
@@ -12,5 +12,28 @@
   font-feature-settings: var(--font-glyph);
   text-transform: var(--caps-lock);
   line-height: 100%; 
-  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 1.92px;
+  font-kerning: none;
+}
+
+.title-preview {
+  font-family: var(--font-main);
+  font-size: 2.5rem;
+  font-feature-settings: var(--font-glyph);
+  font-weight: 400;
+  line-height: 100%; 
+  font-kerning: none;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+.info-card-pr p {
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 1.92px;
+  font-kerning: none;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
 }
