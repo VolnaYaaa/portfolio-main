@@ -13,6 +13,15 @@
 <!-- 3D-сцена: avatar.js рисует внутри #hero и прячет #loading, не удалять -->
 <div id="hero"></div>
 <div id="loading">loading points…</div>
+<!-- камни-проекты: rock.js рисует их в #scene поверх аватара; проекты берутся из .card-progect ниже -->
+<div id="scene"></div>
+<p class="rock-hint" id="hint">Touchez une pierre</p>
+<div class="rock-info" id="info" aria-live="polite">
+  <p class="rock-num" id="infoNum"></p>
+  <h2 class="title-preview" id="infoTitle"></h2>
+  <p class="rock-tag" id="infoTag"></p>
+  <button class="rock-back" id="back">← Retour</button>
+</div>
 
 <div id="header" class="header">
   <img src="assets/logo/logo.svg" alt="logo">

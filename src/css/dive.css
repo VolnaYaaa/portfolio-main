@@ -1,0 +1,37 @@
+/* ---------- Погружение: работает, когда dive.js добавил .dive-ready на body ---------- */
+
+/* absolute, а не fixed: fixed создаёт контекст наложения,
+   и screen у картинки перестаёт смешиваться с 3D-сценой */
+.dive-ready .card-progect {
+  position: absolute;
+  pointer-events: none;   /* сама карточка стоит в центре, ловить клики должны её дети */
+}
+
+/* двигаются дети карточки (картинка и текст), сама карточка без transform */
+.dive-ready .card-progect > * {
+  transform-origin: 50% 50%;
+}
+
+.dive-ready .card-progect.is-live > * {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* ---------- Счётчик слоёв ---------- */
+.depth {
+  position: fixed;
+  left: 24px;
+  bottom: 40px;
+  z-index: 5;
+  font-family: var(--font-main);
+  font-feature-settings: var(--font-glyph);
+  font-size: 13px;
+  letter-spacing: 1.92px;
+  text-transform: uppercase;
+  color: #222222;
+}
+
+/* ---------- Цветовой глитч в момент рывка (жёлтый и синий из мудборда) ---------- */
+.is-diving .title-preview {
+  text-shadow: 3px 0 #1f3bff, -3px 0 #ffd400;
+}

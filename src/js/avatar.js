@@ -85,7 +85,11 @@ composer.addPass(gridPass);
 // ---------- shaders ----------
 const vert = /* glsl */`
 uniform float uTime, uSize, uPixelRatio, uMode, uSat, uContrast, uSparkle, uDust, uMotion, uExposure;
+uniform float uScatter, uFlyDir;   // set by rock.js: 0 = assembled, 1 = fully scattered
+uniform float uFade;               // 1 = visible, 0 = gone (rock.js hides the avatar while a project is open)
 attribute vec3 color;
+attribute vec3 aFly;               // where each point drifts during a dive
+attribute float aDis;              // 0 = centre of the figure, 1 = edge: the centre dissolves first
 attribute float aRand, aDust;
 attribute vec3 aDir;
 varying vec3 vColor;
@@ -99,6 +103,12 @@ void main(){
 
   // gentle breathing of every point
   p += 0.006 * vec3(sin(t*0.6 + aRand*40.0), cos(t*0.5 + aRand*33.0), sin(t*0.4 + aRand*21.0));
+
+  // dive: the centre melts first, then the release spreads outward to the edges;
+  // points drift along a soft flow (no burst from one point) and come back in reverse order
+  float rel = smoothstep(aDis, aDis + 0.45, uScatter * 1.45);
+  rel = rel * rel * (3.0 - 2.0 * rel);
+  p += aFly * vec3(1.0, 1.0, uFlyDir) * rel * 1.5;
 
   // dust drifts outward and fades in a loop
   float phase = fract(t*0.045 + aRand);
@@ -124,11 +134,14 @@ void main(){
 
   // darker areas get bigger, denser dots (halftone)
   vAlpha = mix(1.0, 0.75, tone) * min(dustFade, 1.0);
+  vAlpha *= 1.0 - rel * mix(1.0, 0.55, aDis);      // centre fades away, edges stay a bit longer
+  vAlpha *= uFade;
   float s = uSize * mix(1.35, 0.8, tone) * (0.7 + 0.6*aRand);
   float spark = step(0.93, aRand) * (0.6 + 0.4 * sin(t*2.0 + aRand*80.0));
   s *= 1.0 + spark * 1.2 * uSparkle;
   if (aDust > 0.5) s *= 0.8;
-  gl_PointSize = s * uPixelRatio * (4.6 / -mv.z);
+  s *= 1.0 - rel * 0.45;                            // dissolving dots get smaller
+  gl_PointSize = min(s * uPixelRatio * (4.6 / max(-mv.z, 0.05)), 64.0 * uPixelRatio);   // cap: points passing the camera
 }`;
 
 const frag = /* glsl */`
@@ -141,7 +154,8 @@ void main(){
   gl_FragColor = vec4(vColor, a);
 }`;
 
-const uniforms = {
+export const uniforms = {   // exported; rock.js drives uScatter / uFlyDir / uFade via window.__avatar
+  uScatter: { value: 0 }, uFlyDir: { value: -1 }, uFade: { value: 1 },
   uTime: { value: 0 }, uSize: { value: S.pointSize }, uPixelRatio: { value: pr },
   uMode: { value: 1 }, uSat: { value: S.saturation }, uContrast: { value: S.contrast },
   uSparkle: { value: S.sparkle }, uExposure: { value: S.exposure }, uDust: { value: S.dustAmount }, uMotion: { value: reduceMotion ? 0.25 : 1 },
@@ -179,12 +193,38 @@ new PLYLoader().load(plyUrl, (geo) => {
     R[k] = Math.random(); D[k] = 1; made++;
   }
 
+  // dissolve data for every point
+  // centre of the figure (bounding box), not one facial point, so nothing opens like a mouth
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let k = 0; k < n; k++) {
+    const x = P[k*3], y = P[k*3+1];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const rx = (maxX - minX) / 2 || 1, ry = (maxY - minY) / 2 || 1;
+
+  const Fly = new Float32Array(total * 3), Dis = new Float32Array(total);
+  for (let k = 0; k < n + made; k++) {
+    const x = P[k*3], y = P[k*3+1], z = P[k*3+2];
+    const dx = (x - cx) / rx, dy = (y - cy) / ry;
+    const d = Math.min(1, Math.hypot(dx, dy) / 1.2);
+    Dis[k] = Math.min(1, d * 0.8 + Math.random() * 0.2);        // ragged edge, not a perfect circle
+    // smooth flow field: neighbours drift together like smoke, plus a light outward unwind
+    const l = Math.hypot(dx, dy) || 1;
+    Fly[k*3]   = Math.sin(y * 4.1 + z * 2.3 + 1.7) * 0.6 + dx / l * 0.3;
+    Fly[k*3+1] = Math.sin(z * 3.7 + x * 4.3 + 0.4) * 0.6 + dy / l * 0.3 + 0.15;
+    Fly[k*3+2] = 1.1 + Math.cos(x * 3.1 + y * 2.9) * 0.35;      // mostly depth: the figure sinks into the scene
+  }
+
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.setAttribute('aRand', new THREE.BufferAttribute(R, 1));
   g.setAttribute('aDust', new THREE.BufferAttribute(D, 1));
   g.setAttribute('aDir', new THREE.BufferAttribute(Dir, 3));
+  g.setAttribute('aFly', new THREE.BufferAttribute(Fly, 3));
+  g.setAttribute('aDis', new THREE.BufferAttribute(Dis, 1));
   g.setDrawRange(0, n + made);
   const points = new THREE.Points(g, material);
   points.frustumCulled = false;
@@ -279,3 +319,6 @@ addEventListener('resize', () => {
   camera.position.z = innerWidth < innerHeight ? 6.2 : 4.6;
 });
 if (innerWidth < innerHeight) camera.position.z = 6.2;
+
+// rock.js lives in its own module and also runs on rock.html without the avatar, so it finds us here
+window.__avatar = { uniforms };

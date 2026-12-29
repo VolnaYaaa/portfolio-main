@@ -1,5 +1,6 @@
 @import "./font.css";
 @import "./player.css";
+@import "./rock-ui.css";
 
 * {
   box-sizing: border-box;

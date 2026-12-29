@@ -1,0 +1,61 @@
+/* Камни-проекты: сцена, подсказка, текст проекта. Подключается и на главной, и в rock.html */
+
+#scene { position: fixed; inset: 0; }
+#scene canvas { display: block; }
+#scene.is-hover { cursor: pointer; }
+
+/* ---------- подсказка на стартовом экране ---------- */
+.rock-hint {
+  position: fixed;
+  z-index: 5;
+  color: #222222;   /* на главной body светлый (--fg), здесь нужен тёмный */
+  left: 24px;
+  bottom: 40px;
+  font-size: 13px;
+  letter-spacing: 1.92px;
+  text-transform: uppercase;
+  transition: opacity .4s;
+}
+.rock-hint.is-hidden { opacity: 0; }
+
+/* ---------- текст проекта справа от камня, как имя в логотипе ---------- */
+.rock-info {
+  position: fixed;
+  z-index: 5;
+  color: #222222;
+  left: 54%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s;
+}
+.rock-info.is-open { opacity: 1; pointer-events: auto; }
+
+.rock-num,
+.rock-tag {
+  font-size: 13px;
+  letter-spacing: 1.92px;
+  text-transform: uppercase;
+}
+
+.rock-back {
+  align-self: flex-start;
+  margin-top: 1.4rem;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 1.92px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* телефон: текст под камнем */
+@media (max-width: 700px) {
+  .rock-info { left: 24px; right: 24px; top: auto; bottom: 40px; transform: none; }
+}

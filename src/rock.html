@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — pierres projets</title>
+<link rel="stylesheet" href="https://use.typekit.net/iuo2wwg.css">
+<link rel="stylesheet" href="css/rock.css">
+</head>
+<body>
+<!-- Прототип: камни-проекты. Тап по камню = полёт к нему, камень раскладывается в картинку -->
+<div id="scene"></div>
+
+<p class="rock-hint" id="hint">Touchez une pierre</p>
+
+<div class="rock-info" id="info" aria-live="polite">
+  <p class="rock-num" id="infoNum"></p>
+  <h2 class="title-preview" id="infoTitle"></h2>
+  <p class="rock-tag" id="infoTag"></p>
+  <button class="rock-back" id="back">← Retour</button>
+</div>
+
+<script type="module" src="js/rock.js"></script>
+</body>
+</html>
